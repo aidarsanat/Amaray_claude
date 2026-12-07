@@ -123,6 +123,9 @@ public class CellService {
             checkNoCycle(type, id, result);
         }
 
+        // столбец может питать зеркало (Land.affiliation → Faction.lands): помечаем и старые, и новые цели
+        touchMirrorTargets(type, spec.field(), links.findByOwnerTypeAndOwnerIdAndColOrderByPos(type, id, spec.field()));
+        touchMirrorTargets(type, spec.field(), result);
         links.deleteByOwnerTypeAndOwnerIdAndCol(type, id, spec.field());
         links.saveAll(result);
         if (type == RefType.RACE && spec.field().equals("origin")) touchRaceDescendants(id);
@@ -228,6 +231,23 @@ public class CellService {
         }
     }
 
+    /** Если столбец питает зеркало у целевой записи, та получает PENDING: в Sheets её ячейка изменилась. */
+    private void touchMirrorTargets(RefType ownerType, String col, Collection<Link> ls) {
+        for (Link l : ls) {
+            RefType t = l.getTargetType();
+            if (t != null && t.isRecord() && l.getTargetId() != null && Schema.feedsMirror(ownerType, col, t)) {
+                store.markPending(t, l.getTargetId());
+            }
+        }
+    }
+
+    /** То же для всех столбцов записи: при её удалении или переименовании. */
+    private void touchAllMirrorTargets(RefType ownerType, Long ownerId) {
+        for (Link l : links.findByOwnerTypeAndOwnerIdInOrderByPos(ownerType, List.of(ownerId))) {
+            touchMirrorTargets(ownerType, l.getCol(), List.of(l));
+        }
+    }
+
     private Long parentOf(Link l, RefType type) {
         if (l.getRefType() == type) return l.getRefId();
         if (l.getTargetType() == type) return l.getTargetId();
@@ -268,6 +288,7 @@ public class CellService {
                 links.delete(l);
             }
         }
+        touchAllMirrorTargets(type, id); // удалённая земля пропадает из «Земель» у фракции
         links.deleteByOwnerTypeAndOwnerId(type, id);
         texts.deleteByOwnerTypeAndOwnerId(type, id);
         images.deleteByOwnerTypeAndOwnerId(type, id);
@@ -277,6 +298,7 @@ public class CellService {
     public void touchReferencers(RefType type, Long id) {
         for (Link l : links.findByTargetTypeAndTargetId(type, id)) store.markPending(l.getOwnerType(), l.getOwnerId());
         for (Link l : links.findByRefTypeAndRefId(type, id)) store.markPending(l.getOwnerType(), l.getOwnerId());
+        if (type.isRecord()) touchAllMirrorTargets(type, id); // новое название земли видно в «Землях» у фракции
         if (type == RefType.RACE) touchRaceDescendants(id);
         if (type == RefType.TAG) {
             for (Link l : links.findByTargetTypeAndTargetId(RefType.TAG, id)) {

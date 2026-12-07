@@ -90,4 +90,10 @@ public final class Schema {
         return find(type, field).orElseThrow(() ->
                 new BadRequestException("У таблицы " + type.path() + " нет столбца '" + field + "'"));
     }
+
+    /** Питает ли столбец owner.col зеркальный столбец в таблице target (например, Land.affiliation → Faction.lands). */
+    public static boolean feedsMirror(RefType owner, String col, RefType target) {
+        return columns(target).stream().anyMatch(c ->
+                c.kind() == ColumnKind.MIRROR && c.mirrorCol().equals(col) && c.targets().contains(owner));
+    }
 }
