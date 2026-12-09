@@ -1,16 +1,36 @@
-import { AppShell, Badge, Group, NavLink, Title } from '@mantine/core'
+import { AppShell, Badge, Group, NavLink, Text, Title } from '@mantine/core'
+import { useQueryClient } from '@tanstack/react-query'
 import { NavLink as RouterNavLink, Navigate, Route, Routes } from 'react-router'
-import { useWorldYear } from './api/client'
+import { setWorldYear, useWorldYear } from './api/client'
+import { EditableField } from './components/fields/EditableField'
 import { RecordPage } from './pages/RecordPage'
 import { TablePage } from './pages/TablePage'
 import { TABLES } from './tables'
 
+/** «Текущий год мира»: по нему считается возраст персонажей. Клик и правка. */
 function WorldYear() {
   const { data: year } = useWorldYear()
+  const queryClient = useQueryClient()
   return (
-    <Badge size="lg" variant="light" tt="none">
-      Текущий год мира: {year ?? 'не задан'}
-    </Badge>
+    <Group gap={6}>
+      <Text size="sm" c="dimmed">
+        Текущий год мира:
+      </Text>
+      <EditableField
+        kind="number"
+        value={year}
+        placeholder="не задан"
+        onSave={async (v) => {
+          await setWorldYear(v as number | null)
+          await queryClient.invalidateQueries() // пересчитать возраст во всех таблицах
+        }}
+        display={
+          <Badge size="lg" variant="light" tt="none">
+            {year}
+          </Badge>
+        }
+      />
+    </Group>
   )
 }
 

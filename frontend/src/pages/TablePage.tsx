@@ -6,9 +6,18 @@ import { useRecords, type ListParams } from '../api/client'
 import type { RecordDto } from '../api/types'
 import { CellView } from '../components/CellView'
 import { CellEditor } from '../components/editor/CellEditor'
+import { EditableField } from '../components/fields/EditableField'
+import { useSaveFields } from '../api/useSaveFields'
+import { NewRecordButton } from '../components/RecordActions'
 import { SortHeader } from '../components/SortHeader'
 import { AgeView, AppearanceView, YearsView } from '../components/SpecialCells'
 import { AGE_RANGE_EDIT, tableByPath, type Column, type TableDef } from '../tables'
+
+/** Простое поле прямо в таблице (например, прозвище): клик и правка. */
+function FieldCell({ path, r, field }: { path: string; r: RecordDto; field: string }) {
+  const save = useSaveFields(path, r.id)
+  return <EditableField value={r.fields[field]} placeholder="" onSave={(v) => save({ [field]: v })} />
+}
 
 function CellFor({ col, r, path }: { col: Column; r: RecordDto; path: string }) {
   switch (col.view) {
@@ -18,10 +27,8 @@ function CellFor({ col, r, path }: { col: Column; r: RecordDto; path: string }) 
           {r.name || '—'}
         </Anchor>
       )
-    case 'field': {
-      const v = r.fields[col.key]
-      return v == null ? null : <Text size="sm">{String(v)}</Text>
-    }
+    case 'field':
+      return <FieldCell path={path} r={r} field={col.key} />
     case 'cell':
       if (!col.edit) return <CellView cell={r.cells[col.key]} />
       return (
@@ -63,7 +70,10 @@ function RecordsTable({ table }: { table: TableDef }) {
           <Title order={2}>{table.title}</Title>
           {isFetching && <Loader size="xs" />}
         </Group>
-        <TextInput placeholder="Поиск" value={search} onChange={(e) => setSearch(e.currentTarget.value)} w={280} />
+        <Group gap="sm">
+          <TextInput placeholder="Поиск" value={search} onChange={(e) => setSearch(e.currentTarget.value)} w={280} />
+          <NewRecordButton table={table} />
+        </Group>
       </Group>
 
       {error && (

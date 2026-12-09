@@ -162,3 +162,17 @@ export function useRefSuggest(types: RefType[], q: string, typeTagId: number | n
 export async function createTag(body: { name: string; category: string; parentId: number | null }): Promise<TagDto> {
   return (await request('/api/tags', { method: 'POST', ...json(body) })).json()
 }
+
+// ───────────────────────── Прочее ─────────────────────────
+
+/** Загрузить картинку. Ответ: ссылка вида /api/images/abc.png, её кладут в поле image. */
+export async function uploadImage(file: File): Promise<string> {
+  const form = new FormData()
+  form.append('file', file)
+  return (await (await request('/api/images', { method: 'POST', body: form })).json()).url
+}
+
+/** Задать «Текущий год мира»; null очищает. */
+export async function setWorldYear(year: number | null): Promise<void> {
+  await request('/api/settings/world-year', { method: 'PUT', ...json({ year }) })
+}
