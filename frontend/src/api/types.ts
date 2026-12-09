@@ -80,3 +80,11 @@ export interface TagNode {
   tag: TagDto
   children: TagNode[]
 }
+
+/** Где используется запись или тег. */
+export interface UsageDto {
+  entity: RefType
+  id: number
+  name: string
+  column: string
+}

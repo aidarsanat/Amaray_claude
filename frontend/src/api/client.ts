@@ -1,5 +1,5 @@
 import { useQuery, keepPreviousData } from '@tanstack/react-query'
-import type { PageResult, RecordDto, TagNode } from './types'
+import type { CellDto, PageResult, RecordDto, RefDto, RefType, TagDto, TagNode, UsageDto } from './types'
 
 // Все запросы идут на /api/... Vite пересылает их на бэкенд (localhost:8080), см. vite.config.ts.
 
@@ -12,7 +12,7 @@ export class ApiError extends Error {
   }
 }
 
-async function request(url: string, init?: RequestInit): Promise<Response> {
+export async function request(url: string, init?: RequestInit): Promise<Response> {
   const res = await fetch(url, init)
   if (!res.ok) {
     let message = `Ошибка ${res.status}`
@@ -82,4 +82,83 @@ export function useTagTree(category: string, enabled = true) {
     queryFn: async (): Promise<TagNode[]> => (await request(`/api/tags?category=${category}`)).json(),
     enabled,
   })
+}
+
+// ───────────────────────── Запись ─────────────────────────
+
+const json = (body: unknown): RequestInit => ({
+  headers: { 'Content-Type': 'application/json' },
+  body: JSON.stringify(body),
+})
+
+/** Ячейка для отправки: у ссылок и тегов достаточно id и type. */
+export function cellBody(cell: CellDto) {
+  const ref = (r: RefDto | null) => (r ? { id: r.id, type: r.type } : null)
+  return {
+    refs: cell.refs.map(ref),
+    pairs: cell.pairs.map((p) => ({ tag: ref(p.tag), ref: ref(p.ref) })),
+    text: cell.text?.trim() ? cell.text : null,
+  }
+}
+
+/** PUT записи: меняется только то, что прислано. */
+export async function updateRecord(
+  path: string,
+  id: number,
+  body: { fields?: Record<string, unknown>; cells?: Record<string, CellDto> },
+): Promise<RecordDto> {
+  const cells = body.cells && Object.fromEntries(Object.entries(body.cells).map(([k, c]) => [k, cellBody(c)]))
+  return (await request(`/api/${path}/${id}`, { method: 'PUT', ...json({ fields: body.fields, cells }) })).json()
+}
+
+export async function createRecord(
+  path: string,
+  body: { fields?: Record<string, unknown>; cells?: Record<string, CellDto> },
+): Promise<RecordDto> {
+  const cells = body.cells && Object.fromEntries(Object.entries(body.cells).map(([k, c]) => [k, cellBody(c)]))
+  return (await request(`/api/${path}`, { method: 'POST', ...json({ fields: body.fields, cells }) })).json()
+}
+
+export async function getRecord(path: string, id: number): Promise<RecordDto> {
+  return (await request(`/api/${path}/${id}`)).json()
+}
+
+export async function deleteRecord(path: string, id: number): Promise<void> {
+  await request(`/api/${path}/${id}`, { method: 'DELETE' })
+}
+
+/** Где используется запись: показывается в предупреждении перед удалением. */
+export async function recordUsages(path: string, id: number): Promise<UsageDto[]> {
+  return (await request(`/api/${path}/${id}/usages`)).json()
+}
+
+// ───────────────────────── Окно выбора ─────────────────────────
+
+/** Подсказки тегов при наборе: только то, что можно выбрать значением. */
+export function useTagSuggest(category: string, q: string, enabled: boolean) {
+  return useQuery({
+    queryKey: ['tag-suggest', category, q],
+    queryFn: async (): Promise<TagDto[]> =>
+      (await request(`/api/tags/suggest?category=${category}&q=${encodeURIComponent(q)}`)).json(),
+    enabled,
+    placeholderData: keepPreviousData,
+  })
+}
+
+/** Записи нужных таблиц. typeTagId сужает до записей этого типа и вложенных в него. */
+export function useRefSuggest(types: RefType[], q: string, typeTagId: number | null, enabled: boolean) {
+  return useQuery({
+    queryKey: ['ref-suggest', types.join(','), q, typeTagId],
+    queryFn: async (): Promise<RefDto[]> => {
+      const params = new URLSearchParams({ types: types.join(','), q })
+      if (typeTagId != null) params.set('typeTagId', String(typeTagId))
+      return (await request(`/api/refs/suggest?${params}`)).json()
+    },
+    enabled,
+    placeholderData: keepPreviousData,
+  })
+}
+
+export async function createTag(body: { name: string; category: string; parentId: number | null }): Promise<TagDto> {
+  return (await request('/api/tags', { method: 'POST', ...json(body) })).json()
 }

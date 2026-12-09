@@ -1,13 +1,14 @@
 import { Alert, Anchor, Group, Loader, Switch, Table, Text, TextInput, Title } from '@mantine/core'
 import { useDebouncedValue } from '@mantine/hooks'
 import { useState } from 'react'
-import { Link, useNavigate, useParams } from 'react-router'
+import { Link, useParams } from 'react-router'
 import { useRecords, type ListParams } from '../api/client'
 import type { RecordDto } from '../api/types'
 import { CellView } from '../components/CellView'
+import { CellEditor } from '../components/editor/CellEditor'
 import { SortHeader } from '../components/SortHeader'
 import { AgeView, AppearanceView, YearsView } from '../components/SpecialCells'
-import { tableByPath, type Column, type TableDef } from '../tables'
+import { AGE_RANGE_EDIT, tableByPath, type Column, type TableDef } from '../tables'
 
 function CellFor({ col, r, path }: { col: Column; r: RecordDto; path: string }) {
   switch (col.view) {
@@ -22,9 +23,19 @@ function CellFor({ col, r, path }: { col: Column; r: RecordDto; path: string }) 
       return v == null ? null : <Text size="sm">{String(v)}</Text>
     }
     case 'cell':
-      return <CellView cell={r.cells[col.key]} />
+      if (!col.edit) return <CellView cell={r.cells[col.key]} />
+      return (
+        <CellEditor path={path} recordId={r.id} column={col.key} title={col.title} edit={col.edit} cell={r.cells[col.key]}>
+          <CellView cell={r.cells[col.key]} />
+        </CellEditor>
+      )
     case 'age':
-      return <AgeView r={r} />
+      // Пока правится только «Промежуток»; годы жизни правятся на странице записи (следующий шаг)
+      return (
+        <CellEditor path={path} recordId={r.id} column="ageRange" title="Промежуток" edit={AGE_RANGE_EDIT} cell={r.cells.ageRange}>
+          <AgeView r={r} />
+        </CellEditor>
+      )
     case 'appearance':
       return <AppearanceView r={r} />
     case 'years':
@@ -33,7 +44,6 @@ function CellFor({ col, r, path }: { col: Column; r: RecordDto; path: string }) 
 }
 
 function RecordsTable({ table }: { table: TableDef }) {
-  const navigate = useNavigate()
   const [search, setSearch] = useState('')
   const [debounced] = useDebouncedValue(search, 300)
   const [sort, setSort] = useState<ListParams>({})
@@ -76,13 +86,9 @@ function RecordsTable({ table }: { table: TableDef }) {
               </Table.Thead>
               <Table.Tbody>
                 {data.items.map((r, i) => (
-                  <Table.Tr
-                    key={r.id}
-                    onClick={() => navigate(`/${table.path}/${r.id}`)}
-                    style={{ cursor: 'pointer', opacity: i >= firstHidden ? 0.45 : 1 }}
-                  >
+                  <Table.Tr key={r.id} style={{ opacity: i >= firstHidden ? 0.45 : 1 }}>
                     {table.columns.map((c) => (
-                      <Table.Td key={c.key}>
+                      <Table.Td key={c.key} style={{ verticalAlign: 'top' }}>
                         <CellFor col={c} r={r} path={table.path} />
                       </Table.Td>
                     ))}

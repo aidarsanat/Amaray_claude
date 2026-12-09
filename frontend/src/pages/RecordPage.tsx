@@ -4,7 +4,8 @@ import { useRecord } from '../api/client'
 import type { RecordDto } from '../api/types'
 import { CellView, RefChip } from '../components/CellView'
 import { AgeView, AppearanceView, YearsView } from '../components/SpecialCells'
-import { columnTitle, tableByPath, tableByType, type TableDef } from '../tables'
+import { CellEditor } from '../components/editor/CellEditor'
+import { AGE_RANGE_EDIT, columnTitle, tableByPath, tableByType, type TableDef } from '../tables'
 
 // Пока страница только показывает данные. Правка полей и редактор текста появятся позже.
 
@@ -35,8 +36,19 @@ function Values({ table, r }: { table: TableDef; r: RecordDto }) {
             </Table.Td>
             <Table.Td>
               {c.view === 'field' && <Text size="sm">{r.fields[c.key] == null ? '' : String(r.fields[c.key])}</Text>}
-              {c.view === 'cell' && <CellView cell={r.cells[c.key]} />}
-              {c.view === 'age' && <AgeView r={r} />}
+              {c.view === 'cell' &&
+                (c.edit ? (
+                  <CellEditor path={table.path} recordId={r.id} column={c.key} title={c.title} edit={c.edit} cell={r.cells[c.key]}>
+                    <CellView cell={r.cells[c.key]} />
+                  </CellEditor>
+                ) : (
+                  <CellView cell={r.cells[c.key]} />
+                ))}
+              {c.view === 'age' && (
+                <CellEditor path={table.path} recordId={r.id} column="ageRange" title="Промежуток" edit={AGE_RANGE_EDIT} cell={r.cells.ageRange}>
+                  <AgeView r={r} />
+                </CellEditor>
+              )}
               {c.view === 'appearance' && <AppearanceView r={r} />}
               {c.view === 'years' && <YearsView r={r} />}
             </Table.Td>
