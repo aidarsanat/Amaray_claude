@@ -1,0 +1,63 @@
+// Типы ответов бэкенда. Повторяют record-классы из пакета dto.
+
+export type RefType =
+  | 'TAG'
+  | 'CHARACTER'
+  | 'FACTION'
+  | 'ROLE'
+  | 'RACE'
+  | 'LAND'
+  | 'SETTLEMENT'
+  | 'PLACE'
+  | 'ITEM'
+  | 'EVENT'
+
+/** Короткая карточка записи или тега (плашка). */
+export interface RefDto {
+  id: number
+  name: string
+  type: RefType
+  color: string | null
+}
+
+/** Пара «тег + необязательная ссылка»: статус фракции, размножение и происхождение расы. */
+export interface PairDto {
+  tag: RefDto | null
+  ref: RefDto | null
+}
+
+/** Ячейка: ссылки или пары плюс свободный текст. */
+export interface CellDto {
+  refs: RefDto[]
+  pairs: PairDto[]
+  text: string | null
+}
+
+export interface BacklinkDto {
+  type: RefType
+  column: string
+  refs: RefDto[]
+}
+
+/** ALIVE, DEAD, NOT_BORN или MANUAL (нет года мира или года рождения). */
+export interface CharacterAge {
+  age: number | null
+  state: 'ALIVE' | 'DEAD' | 'NOT_BORN' | 'MANUAL'
+}
+
+export interface RecordDto {
+  id: number
+  type: RefType
+  name: string
+  syncState: string
+  fields: Record<string, unknown>
+  cells: Record<string, CellDto>
+  extras: Record<string, unknown> | null
+  backlinks: BacklinkDto[] | null
+}
+
+export interface PageResult {
+  items: RecordDto[]
+  total: number
+  hidden: number
+}
