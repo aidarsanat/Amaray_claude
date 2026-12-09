@@ -1,10 +1,11 @@
-import { Alert, Anchor, Group, Loader, Table, Text, TextInput, Title, Tooltip, UnstyledButton } from '@mantine/core'
+import { Alert, Anchor, Group, Loader, Switch, Table, Text, TextInput, Title } from '@mantine/core'
 import { useDebouncedValue } from '@mantine/hooks'
 import { useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 import { useRecords, type ListParams } from '../api/client'
 import type { RecordDto } from '../api/types'
 import { CellView } from '../components/CellView'
+import { SortHeader } from '../components/SortHeader'
 import { AgeView, AppearanceView, YearsView } from '../components/SpecialCells'
 import { tableByPath, type Column, type TableDef } from '../tables'
 
@@ -31,40 +32,19 @@ function CellFor({ col, r, path }: { col: Column; r: RecordDto; path: string }) 
   }
 }
 
-/** Заголовок столбца: клик сортирует по возрастанию, второй клик по убыванию, третий снимает сортировку. */
-function HeaderCell({ col, sort, onSort }: { col: Column; sort: ListParams; onSort: (s: ListParams) => void }) {
-  if (col.sort === 'none') return <Table.Th>{col.title}</Table.Th>
-  if (col.sort === 'choice') {
-    return (
-      <Table.Th>
-        <Tooltip label="Сортировка с выбором появится следующим шагом">
-          <span>{col.title}</span>
-        </Tooltip>
-      </Table.Th>
-    )
-  }
-  const key = col.sortBy ?? col.key
-  const active = sort.sortBy === key
-  const next = (): ListParams => {
-    if (!active) return { sortBy: key, direction: 'asc' }
-    if (sort.direction === 'asc') return { sortBy: key, direction: 'desc' }
-    return {}
-  }
-  return (
-    <Table.Th>
-      <UnstyledButton onClick={() => onSort(next())} fw={700} fz="sm">
-        {col.title} {active ? (sort.direction === 'desc' ? '▼' : '▲') : ''}
-      </UnstyledButton>
-    </Table.Th>
-  )
-}
-
 function RecordsTable({ table }: { table: TableDef }) {
   const navigate = useNavigate()
   const [search, setSearch] = useState('')
   const [debounced] = useDebouncedValue(search, 300)
   const [sort, setSort] = useState<ListParams>({})
-  const { data, isLoading, isFetching, error } = useRecords(table.path, { search: debounced.trim(), ...sort })
+  const [showHidden, setShowHidden] = useState(false)
+  const { data, isLoading, isFetching, error } = useRecords(table.path, {
+    search: debounced.trim(),
+    ...sort,
+    showHidden: sort.choice ? showHidden : undefined,
+  })
+  // Скрытые записи сервер добавляет в конец списка, поэтому они последние data.hidden строк
+  const firstHidden = data && showHidden && sort.choice ? data.items.length - data.hidden : Infinity
 
   return (
     <>
@@ -90,13 +70,17 @@ function RecordsTable({ table }: { table: TableDef }) {
               <Table.Thead>
                 <Table.Tr>
                   {table.columns.map((c) => (
-                    <HeaderCell key={c.key} col={c} sort={sort} onSort={setSort} />
+                    <SortHeader key={c.key} col={c} sort={sort} onSort={setSort} />
                   ))}
                 </Table.Tr>
               </Table.Thead>
               <Table.Tbody>
-                {data.items.map((r) => (
-                  <Table.Tr key={r.id} onClick={() => navigate(`/${table.path}/${r.id}`)} style={{ cursor: 'pointer' }}>
+                {data.items.map((r, i) => (
+                  <Table.Tr
+                    key={r.id}
+                    onClick={() => navigate(`/${table.path}/${r.id}`)}
+                    style={{ cursor: 'pointer', opacity: i >= firstHidden ? 0.45 : 1 }}
+                  >
                     {table.columns.map((c) => (
                       <Table.Td key={c.key}>
                         <CellFor col={c} r={r} path={table.path} />
@@ -107,9 +91,19 @@ function RecordsTable({ table }: { table: TableDef }) {
               </Table.Tbody>
             </Table>
           </Table.ScrollContainer>
-          <Text size="sm" c="dimmed" mt="xs">
-            {data.items.length === 0 ? 'Записей нет' : `Всего: ${data.total}`}
-          </Text>
+          <Group gap="lg" mt="xs">
+            <Text size="sm" c="dimmed">
+              {data.items.length === 0 && data.hidden === 0 ? 'Записей нет' : `Всего: ${data.total}`}
+            </Text>
+            {sort.choice && data.hidden > 0 && (
+              <Switch
+                size="xs"
+                checked={showHidden}
+                onChange={(e) => setShowHidden(e.currentTarget.checked)}
+                label={`Скрыто ${data.hidden}: нет значения из выбранного. Показать в конце`}
+              />
+            )}
+          </Group>
         </>
       )}
     </>

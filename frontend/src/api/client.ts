@@ -1,5 +1,5 @@
 import { useQuery, keepPreviousData } from '@tanstack/react-query'
-import type { PageResult, RecordDto } from './types'
+import type { PageResult, RecordDto, TagNode } from './types'
 
 // Все запросы идут на /api/... Vite пересылает их на бэкенд (localhost:8080), см. vite.config.ts.
 
@@ -31,6 +31,10 @@ export interface ListParams {
   search?: string
   sortBy?: string
   direction?: 'asc' | 'desc'
+  /** Для сортировки с выбором: таблица (LAND), часть пары (tag/ref) или id верхней папки. */
+  choice?: string
+  /** Показывать скрытые сортировкой с выбором записи в конце списка. */
+  showHidden?: boolean
 }
 
 /** Список записей таблицы. Сортировку и поиск делает сервер. */
@@ -42,6 +46,8 @@ export function useRecords(path: string, params: ListParams) {
       if (params.search) q.set('search', params.search)
       if (params.sortBy) q.set('sortBy', params.sortBy)
       if (params.direction) q.set('direction', params.direction)
+      if (params.choice) q.set('choice', params.choice)
+      if (params.showHidden) q.set('showHidden', 'true')
       const res = await request(`/api/${path}?${q}`)
       return {
         items: await res.json(),
@@ -66,5 +72,14 @@ export function useWorldYear() {
   return useQuery({
     queryKey: ['world-year'],
     queryFn: async (): Promise<number | null> => (await (await request('/api/settings/world-year')).json()).year,
+  })
+}
+
+/** Дерево справочника тегов одной категории (FACTION_TYPE, ITEM_QUALITY…). */
+export function useTagTree(category: string, enabled = true) {
+  return useQuery({
+    queryKey: ['tags', category],
+    queryFn: async (): Promise<TagNode[]> => (await request(`/api/tags?category=${category}`)).json(),
+    enabled,
   })
 }

@@ -14,14 +14,20 @@ export type ColumnView = 'name' | 'field' | 'cell' | 'age' | 'appearance' | 'yea
 /**
  * Сортировка по клику на заголовок.
  *  sortBy  — что отправить на сервер (по умолчанию key);
- *  choice  — сортировка с выбором (таблица, часть пары или папка), появится следующим шагом;
- *  none    — столбец не сортируется (зеркало).
+ *  choice  — сортировка с выбором: перед сортировкой нужно выбрать таблицу, часть пары или верхнюю папку;
+ *  noSort  — столбец не сортируется (зеркало).
  */
+export type Choice =
+  | { kind: 'pair' } // tag или ref
+  | { kind: 'table'; tables: RefType[] } // одна из таблиц ссылки
+  | { kind: 'folder'; category: string } // верхняя папка справочника (для ссылок: папка «Типа» той таблицы)
+
 export interface Column {
   key: string
   title: string
   view: ColumnView
-  sort?: 'choice' | 'none'
+  noSort?: boolean
+  choice?: Choice
   sortBy?: string
 }
 
@@ -33,7 +39,10 @@ export interface TableDef {
 }
 
 const name = (title = 'Название'): Column => ({ key: 'name', title, view: 'name' })
-const cell = (key: string, title: string, sort?: 'choice' | 'none'): Column => ({ key, title, view: 'cell', sort })
+const cell = (key: string, title: string, choice?: Choice): Column => ({ key, title, view: 'cell', choice })
+const pair: Choice = { kind: 'pair' }
+const folder = (category: string): Choice => ({ kind: 'folder', category })
+const tables = (...t: RefType[]): Choice => ({ kind: 'table', tables: t })
 
 // Порядок столбцов как в разделе «Описание столбцов и значений строк».
 // Длинные поля (описание, особенности) в таблице не показываются, только на странице записи.
@@ -45,9 +54,9 @@ export const TABLES: TableDef[] = [
     columns: [
       name('Имя'),
       { key: 'nickname', title: 'Прозвище', view: 'field' },
-      cell('affiliation', 'Фракция', 'choice'),
+      cell('affiliation', 'Фракция', folder('FACTION_TYPE')),
       cell('race', 'Раса'),
-      cell('role', 'Роль', 'choice'),
+      cell('role', 'Роль', folder('ROLE_TYPE')),
       { key: 'age', title: 'Возраст', view: 'age', sortBy: 'age' },
       cell('power', 'Общая сила'),
       cell('gender', 'Пол'),
@@ -62,18 +71,18 @@ export const TABLES: TableDef[] = [
     columns: [
       name(),
       cell('leaders', 'Лидеры'),
-      cell('lands', 'Земли', 'none'),
+      { ...cell('lands', 'Земли'), noSort: true },
       cell('origin', 'Происхождение'),
-      cell('status', 'Статус', 'choice'),
+      cell('status', 'Статус', pair),
       cell('type', 'Тип'),
-      cell('power', 'Мощь', 'choice'),
+      cell('power', 'Мощь', folder('FACTION_POWER')),
     ],
   },
   {
     path: 'roles',
     type: 'ROLE',
     title: 'Роли',
-    columns: [name(), cell('lands', 'Земли'), cell('affiliation', 'Принадлежность'), cell('type', 'Тип'), cell('rating', 'Оценка', 'choice')],
+    columns: [name(), cell('lands', 'Земли'), cell('affiliation', 'Принадлежность'), cell('type', 'Тип'), cell('rating', 'Оценка', folder('ROLE_RATING'))],
   },
   {
     path: 'races',
@@ -82,9 +91,9 @@ export const TABLES: TableDef[] = [
     columns: [
       name(),
       cell('lands', 'Земли'),
-      cell('reproduction', 'Размножение', 'choice'),
+      cell('reproduction', 'Размножение', pair),
       cell('type', 'Тип'),
-      cell('origin', 'Происхождение', 'choice'),
+      cell('origin', 'Происхождение', pair),
     ],
   },
   {
@@ -103,7 +112,7 @@ export const TABLES: TableDef[] = [
     path: 'places',
     type: 'PLACE',
     title: 'Места',
-    columns: [name(), cell('lands', 'Земли', 'choice'), cell('affiliation', 'Принадлежность'), cell('type', 'Тип')],
+    columns: [name(), cell('lands', 'Земли', tables('LAND', 'SETTLEMENT')), cell('affiliation', 'Принадлежность'), cell('type', 'Тип')],
   },
   {
     path: 'items',
@@ -113,9 +122,9 @@ export const TABLES: TableDef[] = [
       name(),
       cell('type', 'Тип'),
       cell('owner', 'Владелец'),
-      cell('creator', 'Создатель', 'choice'),
-      cell('location', 'Местонахождение', 'choice'),
-      cell('quality', 'Качество', 'choice'),
+      cell('creator', 'Создатель', tables('FACTION', 'CHARACTER')),
+      cell('location', 'Местонахождение', tables('LAND', 'FACTION', 'PLACE', 'SETTLEMENT')),
+      cell('quality', 'Качество', folder('ITEM_QUALITY')),
     ],
   },
   {
@@ -124,7 +133,7 @@ export const TABLES: TableDef[] = [
     title: 'События',
     columns: [
       name(),
-      cell('participants', 'Участники', 'choice'),
+      cell('participants', 'Участники', tables('FACTION', 'CHARACTER')),
       cell('type', 'Тип'),
       cell('ageRange', 'Промежуток'),
       { key: 'years', title: 'Годы', view: 'years', sortBy: 'year' },

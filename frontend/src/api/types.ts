@@ -61,3 +61,22 @@ export interface PageResult {
   total: number
   hidden: number
 }
+
+export interface TagDto {
+  id: number
+  name: string
+  category: string
+  parentId: number | null
+  isFolder: boolean
+  selectable: boolean
+  /** Цвет для показа, уже с учётом наследования от папки. */
+  color: string | null
+  /** Свой цвет тега, null = наследуется. */
+  ownColor: string | null
+  sortOrder: number
+}
+
+export interface TagNode {
+  tag: TagDto
+  children: TagNode[]
+}
