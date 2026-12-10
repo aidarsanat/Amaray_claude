@@ -170,6 +170,11 @@ export function Picker({ path, recordId, column, title, edit, cell, onClose }: P
   }
   const removePair = (i: number) => save({ ...cell, pairs: cell.pairs.filter((_, j) => j !== i) })
 
+  // ───── Порядок значений (перетаскивание плашек) ─────
+  const [drag, setDrag] = useState<DragState | null>(null)
+  const moveRef = (from: number, to: number) => save({ ...cell, refs: moved(cell.refs, from, to) })
+  const movePair = (from: number, to: number) => save({ ...cell, pairs: moved(cell.pairs, from, to) })
+
   // ───── «+»: создать набранное значение и сразу добавить ─────
   const name = query.trim()
   const currentTable: RefType | null = refNav.table ?? (refTargets.length === 1 ? refTargets[0] : null)
@@ -222,23 +227,35 @@ export function Picker({ path, recordId, column, title, edit, cell, onClose }: P
         </Text>
       )}
 
-      {/* Выбранные значения с крестиком: крестик убирает значение только из этой ячейки */}
+      {/* Выбранные значения с крестиком: крестик убирает значение только из этой ячейки.
+          Перетаскивание меняет порядок значений (у зеркала порядок задаётся у хозяина, его не двигаем). */}
       <Group gap={4}>
         {cell.refs.map((r, i) => (
-          <Chip key={`${r.type}:${r.id}:${i}`} r={r} onRemove={() => removeRef(i)} />
+          <Sortable
+            key={`${r.type}:${r.id}:${i}`}
+            list="refs"
+            index={i}
+            drag={drag}
+            setDrag={setDrag}
+            onMove={moveRef}
+            disabled={isMirror}
+          >
+            <Chip r={r} onRemove={() => removeRef(i)} />
+          </Sortable>
         ))}
         {cell.pairs.map((p, i) => (
-          <Group
-            key={i}
-            gap={2}
-            wrap="nowrap"
-            style={{ border: '1px dashed var(--mantine-color-dimmed)', borderRadius: 6, padding: '1px 4px' }}
-          >
-            {p.tag && <Chip r={p.tag} />}
-            {p.tag && p.ref && <Text size="xs">:</Text>}
-            {p.ref && <Chip r={p.ref} />}
-            <CloseButton size="xs" onClick={() => removePair(i)} aria-label="Убрать пару" />
-          </Group>
+          <Sortable key={i} list="pairs" index={i} drag={drag} setDrag={setDrag} onMove={movePair}>
+            <Group
+              gap={2}
+              wrap="nowrap"
+              style={{ border: '1px dashed var(--mantine-color-dimmed)', borderRadius: 6, padding: '1px 4px' }}
+            >
+              {p.tag && <Chip r={p.tag} />}
+              {p.tag && p.ref && <Text size="xs">:</Text>}
+              {p.ref && <Chip r={p.ref} />}
+              <CloseButton size="xs" onClick={() => removePair(i)} aria-label="Убрать пару" />
+            </Group>
+          </Sortable>
         ))}
         {cell.refs.length === 0 && cell.pairs.length === 0 && (
           <Text size="xs" c="dimmed">
@@ -246,6 +263,11 @@ export function Picker({ path, recordId, column, title, edit, cell, onClose }: P
           </Text>
         )}
       </Group>
+      {!isMirror && cell.refs.length + cell.pairs.length > 1 && (
+        <Text size="xs" c="dimmed">
+          Порядок меняется перетаскиванием плашек
+        </Text>
+      )}
       {cell.text && !textMode && (
         <Text size="xs" c="dimmed" fs="italic">
           Текст: {cell.text}
@@ -389,5 +411,74 @@ function Chip({ r, onRemove }: { r: RefDto; onRemove?: () => void }) {
     >
       {r.name}
     </Badge>
+  )
+}
+
+/** Список с переставленным элементом: from уходит на место to. */
+function moved<T>(list: T[], from: number, to: number): T[] {
+  const next = [...list]
+  const [item] = next.splice(from, 1)
+  next.splice(to, 0, item)
+  return next
+}
+
+interface DragState {
+  list: 'refs' | 'pairs'
+  from: number
+  over: number | null
+}
+
+/** Плашка, которую можно перетащить на место другой плашки того же списка. */
+function Sortable({
+  list,
+  index,
+  drag,
+  setDrag,
+  onMove,
+  disabled,
+  children,
+}: {
+  list: DragState['list']
+  index: number
+  drag: DragState | null
+  setDrag: (d: DragState | null) => void
+  onMove: (from: number, to: number) => void
+  disabled?: boolean
+  children: ReactNode
+}) {
+  if (disabled) return <>{children}</>
+  const isOver = drag?.list === list && drag.over === index && drag.from !== index
+  return (
+    <div
+      draggable
+      onDragStart={(e) => {
+        e.dataTransfer.effectAllowed = 'move'
+        setDrag({ list, from: index, over: null })
+      }}
+      onDragOver={(e) => {
+        if (drag?.list !== list) return
+        e.preventDefault()
+        if (drag.over !== index) setDrag({ ...drag, over: index })
+      }}
+      onDrop={(e) => {
+        e.preventDefault()
+        if (drag?.list === list && drag.from !== index) onMove(drag.from, index)
+        setDrag(null)
+      }}
+      onDragEnd={() => setDrag(null)}
+      style={{
+        cursor: 'grab',
+        opacity: drag?.list === list && drag.from === index ? 0.4 : 1,
+        // синяя черта показывает, куда встанет плашка
+        boxShadow: isOver
+          ? drag!.from < index
+            ? '3px 0 0 var(--mantine-color-blue-5)'
+            : '-3px 0 0 var(--mantine-color-blue-5)'
+          : undefined,
+        borderRadius: 4,
+      }}
+    >
+      {children}
+    </div>
   )
 }

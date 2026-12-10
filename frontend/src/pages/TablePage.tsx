@@ -1,8 +1,9 @@
-import { Alert, Anchor, Group, Loader, Switch, Table, Text, TextInput, Title } from '@mantine/core'
+import { Alert, Anchor, Button, Group, Loader, Switch, Table, Text, TextInput, Title } from '@mantine/core'
 import { useDebouncedValue } from '@mantine/hooks'
 import { useState } from 'react'
+import { downloadText, toCsv } from '../export/csv'
 import { Link, useParams } from 'react-router'
-import { useRecords, type ListParams } from '../api/client'
+import { request, useRecords, type ListParams } from '../api/client'
 import type { RecordDto } from '../api/types'
 import { CellView } from '../components/CellView'
 import { AgeEditor } from '../components/editor/AgeEditor'
@@ -59,6 +60,36 @@ function CellFor({ col, r, path }: { col: Column; r: RecordDto; path: string }) 
   }
 }
 
+/** «Скачать CSV»: вся таблица целиком (без учёта поиска и сортировки на экране). */
+function ExportButton({ table }: { table: TableDef }) {
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  const run = async () => {
+    setBusy(true)
+    setError(null)
+    try {
+      const records: RecordDto[] = await (await request(`/api/${table.path}`)).json()
+      const date = new Date().toISOString().slice(0, 10)
+      downloadText(`${table.title} ${date}.csv`, toCsv(table, records))
+    } catch (e) {
+      setError(e instanceof Error ? e.message : String(e))
+    } finally {
+      setBusy(false)
+    }
+  }
+  return (
+    <Button
+      variant="default"
+      onClick={run}
+      loading={busy}
+      title={error ?? 'Скачать всю таблицу в CSV для Google Таблиц или Excel'}
+      color={error ? 'red' : undefined}
+    >
+      Скачать CSV
+    </Button>
+  )
+}
+
 function RecordsTable({ table }: { table: TableDef }) {
   const [search, setSearch] = useState('')
   const [debounced] = useDebouncedValue(search, 300)
@@ -81,6 +112,7 @@ function RecordsTable({ table }: { table: TableDef }) {
         </Group>
         <Group gap="sm">
           <TextInput placeholder="Поиск" value={search} onChange={(e) => setSearch(e.currentTarget.value)} w={280} />
+          <ExportButton table={table} />
           <NewRecordButton table={table} />
         </Group>
       </Group>
