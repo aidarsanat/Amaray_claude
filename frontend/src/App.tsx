@@ -7,6 +7,7 @@ import { RecordPage } from './pages/RecordPage'
 import { TablePage } from './pages/TablePage'
 import { TagsPage } from './pages/TagsPage'
 import { DocsPage } from './pages/DocsPage'
+import { BackupPage } from './pages/BackupPage'
 import { TABLES } from './tables'
 
 /** «Текущий год мира»: по нему считается возраст персонажей. Клик и правка. */
@@ -53,11 +54,13 @@ export default function App() {
         <Divider my="xs" />
         <NavLink component={RouterNavLink} to="/docs" label="Документы" />
         <NavLink component={RouterNavLink} to="/tags" label="Справочники тегов" />
+        <NavLink component={RouterNavLink} to="/backup" label="Резервная копия" />
       </AppShell.Navbar>
 
       <AppShell.Main>
         <Routes>
           <Route path="/" element={<Navigate to="/characters" replace />} />
+          <Route path="/backup" element={<BackupPage />} />
           <Route path="/docs" element={<DocsPage />} />
           <Route path="/docs/:id" element={<DocsPage />} />
           <Route path="/tags" element={<TagsPage />} />

@@ -28,6 +28,8 @@ public class ImageController {
             "gif", MediaType.IMAGE_GIF_VALUE,
             "webp", "image/webp");
 
+    private static final long MAX_SIZE = 10L * 1024 * 1024;
+
     private final Path root;
 
     public ImageController(@Value("${app.images.dir:./data/images}") String dir) {
@@ -42,6 +44,7 @@ public class ImageController {
         if (file.isEmpty() || !TYPES.containsKey(ext)) {
             throw new BadRequestException("Нужен файл png, jpg, gif или webp");
         }
+        if (file.getSize() > MAX_SIZE) throw new BadRequestException("Картинка больше 10 МБ");
         Files.createDirectories(root);
         String name = UUID.randomUUID() + "." + ext;
         file.transferTo(root.resolve(name));

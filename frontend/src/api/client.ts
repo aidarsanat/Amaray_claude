@@ -249,3 +249,12 @@ export async function deleteDoc(id: number): Promise<void> {
 export async function setGallery(path: string, id: number, urls: string[]): Promise<string[]> {
   return (await request(`/api/${path}/${id}/gallery`, { method: 'PUT', ...json({ urls }) })).json()
 }
+
+// ───────────────────────── Резервная копия ─────────────────────────
+
+/** Загрузить резервную копию: заменяет все данные. Ответ: куда сохранено прежнее состояние. */
+export async function restoreBackup(file: File): Promise<string> {
+  const form = new FormData()
+  form.append('file', file)
+  return (await (await request('/api/backup', { method: 'POST', body: form })).json()).savedCopy
+}
