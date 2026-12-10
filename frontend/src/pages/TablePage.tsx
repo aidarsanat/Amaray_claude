@@ -5,13 +5,14 @@ import { Link, useParams } from 'react-router'
 import { useRecords, type ListParams } from '../api/client'
 import type { RecordDto } from '../api/types'
 import { CellView } from '../components/CellView'
+import { AgeEditor } from '../components/editor/AgeEditor'
 import { CellEditor } from '../components/editor/CellEditor'
 import { EditableField } from '../components/fields/EditableField'
 import { useSaveFields } from '../api/useSaveFields'
 import { NewRecordButton } from '../components/RecordActions'
 import { SortHeader } from '../components/SortHeader'
 import { AgeView, AppearanceView, YearsView } from '../components/SpecialCells'
-import { AGE_RANGE_EDIT, tableByPath, type Column, type TableDef } from '../tables'
+import { tableByPath, type Column, type TableDef } from '../tables'
 
 /** Простое поле прямо в таблице (например, прозвище): клик и правка. */
 function FieldCell({ path, r, field }: { path: string; r: RecordDto; field: string }) {
@@ -19,14 +20,23 @@ function FieldCell({ path, r, field }: { path: string; r: RecordDto; field: stri
   return <EditableField value={r.fields[field]} placeholder="" onSave={(v) => save({ [field]: v })} />
 }
 
+/** Название (у персонажа имя): клик правит прямо в таблице, значок ↗ открывает страницу записи. */
+function NameCell({ path, r, field }: { path: string; r: RecordDto; field: string }) {
+  const save = useSaveFields(path, r.id)
+  return (
+    <Group gap={6} wrap="nowrap" align="flex-start">
+      <Anchor component={Link} to={`/${path}/${r.id}`} title="Открыть страницу записи" fz="sm">
+        ↗
+      </Anchor>
+      <EditableField value={r.fields[field]} fw={500} placeholder="—" onSave={(v) => save({ [field]: v })} />
+    </Group>
+  )
+}
+
 function CellFor({ col, r, path }: { col: Column; r: RecordDto; path: string }) {
   switch (col.view) {
     case 'name':
-      return (
-        <Anchor component={Link} to={`/${path}/${r.id}`} fw={500}>
-          {r.name || '—'}
-        </Anchor>
-      )
+      return <NameCell path={path} r={r} field={col.key} />
     case 'field':
       return <FieldCell path={path} r={r} field={col.key} />
     case 'cell':
@@ -37,11 +47,10 @@ function CellFor({ col, r, path }: { col: Column; r: RecordDto; path: string }) 
         </CellEditor>
       )
     case 'age':
-      // Пока правится только «Промежуток»; годы жизни правятся на странице записи (следующий шаг)
       return (
-        <CellEditor path={path} recordId={r.id} column="ageRange" title="Промежуток" edit={AGE_RANGE_EDIT} cell={r.cells.ageRange}>
+        <AgeEditor path={path} r={r}>
           <AgeView r={r} />
-        </CellEditor>
+        </AgeEditor>
       )
     case 'appearance':
       return <AppearanceView r={r} />

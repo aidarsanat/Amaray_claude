@@ -2,10 +2,10 @@ import type { RefType } from './api/types'
 
 /**
  * Как показывать столбец в таблице.
- *  name        — имя или название (у персонажа имя + фамилия), ссылка на страницу записи;
+ *  name        — название (у персонажа имя): правится по клику, рядом значок ↗ открывает страницу записи;
  *  field       — простое поле из fields;
  *  cell        — ячейка со ссылками, тегами или парами (cells[key]);
- *  age         — возраст персонажа: промежуток, годы жизни и вычисленный возраст;
+ *  age         — возраст персонажа из 4 значений: промежуток, год рождения, год смерти и сам возраст;
  *  appearance  — рост и цвета внешности;
  *  years       — годы события «начало–конец».
  */
@@ -70,7 +70,8 @@ export const TABLES: TableDef[] = [
     type: 'CHARACTER',
     title: 'Персонажи',
     columns: [
-      name('Имя'),
+      { key: 'firstName', title: 'Имя', view: 'name' },
+      { key: 'lastName', title: 'Фамилия', view: 'field' },
       { key: 'nickname', title: 'Прозвище', view: 'field' },
       cell('affiliation', 'Фракция', rf('FACTION'), folder('FACTION_TYPE')),
       cell('race', 'Раса', rf('RACE')),
@@ -124,7 +125,12 @@ export const TABLES: TableDef[] = [
     path: 'lands',
     type: 'LAND',
     title: 'Земли',
-    columns: [name(), cell('affiliation', 'Принадлежность', rf('FACTION')), cell('type', 'Тип', tg('LAND_TYPE')), cell('style', 'Стиль', tg('LAND_STYLE'))],
+    columns: [
+      name(),
+      cell('affiliation', 'Принадлежность', rf('FACTION')),
+      cell('type', 'Тип', tg('LAND_TYPE')),
+      cell('style', 'Стиль', tg('LAND_STYLE')),
+    ],
   },
   {
     path: 'settlements',
@@ -158,7 +164,12 @@ export const TABLES: TableDef[] = [
       cell('type', 'Тип', tg('ITEM_TYPE')),
       cell('owner', 'Владелец', rf('CHARACTER')),
       cell('creator', 'Создатель', rf('FACTION', 'CHARACTER'), tables('FACTION', 'CHARACTER')),
-      cell('location', 'Местонахождение', rf1('LAND', 'FACTION', 'PLACE', 'SETTLEMENT'), tables('LAND', 'FACTION', 'PLACE', 'SETTLEMENT')),
+      cell(
+        'location',
+        'Местонахождение',
+        rf1('LAND', 'FACTION', 'PLACE', 'SETTLEMENT'),
+        tables('LAND', 'FACTION', 'PLACE', 'SETTLEMENT'),
+      ),
       cell('quality', 'Качество', tg('ITEM_QUALITY'), folder('ITEM_QUALITY')),
     ],
   },

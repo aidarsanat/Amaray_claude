@@ -1,4 +1,6 @@
 import '@mantine/core/styles.css'
+import '@mantine/tiptap/styles.css'
+import './rich.css'
 import { MantineProvider } from '@mantine/core'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { StrictMode } from 'react'

@@ -1,16 +1,6 @@
 // Типы ответов бэкенда. Повторяют record-классы из пакета dto.
 
-export type RefType =
-  | 'TAG'
-  | 'CHARACTER'
-  | 'FACTION'
-  | 'ROLE'
-  | 'RACE'
-  | 'LAND'
-  | 'SETTLEMENT'
-  | 'PLACE'
-  | 'ITEM'
-  | 'EVENT'
+export type RefType = 'TAG' | 'CHARACTER' | 'FACTION' | 'ROLE' | 'RACE' | 'LAND' | 'SETTLEMENT' | 'PLACE' | 'ITEM' | 'EVENT'
 
 /** Короткая карточка записи или тега (плашка). */
 export interface RefDto {
@@ -87,4 +77,21 @@ export interface UsageDto {
   id: number
   name: string
   column: string
+}
+
+/** Документ лора или папка документов. content приходит только при запросе одного документа. */
+export interface DocDto {
+  id: number
+  title: string
+  content: string | null
+  parentId: number | null
+  isFolder: boolean
+  sortOrder: number
+  createdAt: string
+  updatedAt: string
+}
+
+export interface DocNode {
+  doc: DocDto
+  children: DocNode[]
 }

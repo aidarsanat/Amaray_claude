@@ -1,4 +1,4 @@
-import { Alert, Anchor, Card, Group, Image, Loader, SimpleGrid, Stack, Table, Text, Title, Typography } from '@mantine/core'
+import { Alert, Anchor, Card, Group, Image, Loader, Stack, Table, Text, Title } from '@mantine/core'
 import type { ReactNode } from 'react'
 import { Link, useParams } from 'react-router'
 import { useRecord } from '../api/client'
@@ -6,7 +6,9 @@ import type { CharacterAge, RecordDto } from '../api/types'
 import { CellView, RefChip } from '../components/CellView'
 import { CellEditor } from '../components/editor/CellEditor'
 import { EditableField } from '../components/fields/EditableField'
+import { RichTextField } from '../components/rich/RichTextField'
 import { useSaveFields } from '../api/useSaveFields'
+import { Gallery } from '../components/Gallery'
 import { DeleteRecordButton, ImageButtons } from '../components/RecordActions'
 import { AGE_RANGE_EDIT, columnTitle, tableByPath, tableByType, type Column, type TableDef } from '../tables'
 
@@ -23,42 +25,28 @@ function Row({ label, children }: { label: string; children: ReactNode }) {
   )
 }
 
-/** Длинное поле (описание, особенности). Пока простой текст, позже здесь будет редактор Tiptap. */
-function LongText({ title, value, onSave }: { title: string; value: unknown; onSave: (v: string | null) => Promise<unknown> }) {
-  const html = typeof value === 'string' ? value : null
-  // Текст из старого редактора хранится как HTML: его показываем с разметкой
-  const looksLikeHtml = html != null && /<\w+[^>]*>/.test(html)
-  return (
-    <Card withBorder>
-      <Title order={4} mb="xs">
-        {title}
-      </Title>
-      <EditableField
-        kind="multiline"
-        value={html}
-        placeholder="Нажмите, чтобы написать"
-        onSave={(v) => onSave(v as string | null)}
-        display={
-          looksLikeHtml ? (
-            <Typography>
-              <div dangerouslySetInnerHTML={{ __html: html! }} />
-            </Typography>
-          ) : undefined
-        }
-      />
-    </Card>
-  )
-}
-
 /** Годы жизни, ручной возраст и промежуток персонажа. */
 function AgeRows({ r, path, save }: { r: RecordDto; path: string; save: Save }) {
   const age = r.extras?.age as CharacterAge | undefined
   const computed =
-    age?.state === 'NOT_BORN' ? 'ещё не родился' : age?.age != null && age.state !== 'MANUAL' ? `${age.age}${age.state === 'DEAD' ? ' (умер)' : ''}` : null
+    age?.state === 'NOT_BORN'
+      ? 'не родился'
+      : age?.state === 'DEAD'
+        ? `умер в ${age.age}`
+        : age?.state === 'ALIVE'
+          ? String(age.age)
+          : null
   return (
     <>
       <Row label="Промежуток">
-        <CellEditor path={path} recordId={r.id} column="ageRange" title="Промежуток" edit={AGE_RANGE_EDIT} cell={r.cells.ageRange}>
+        <CellEditor
+          path={path}
+          recordId={r.id}
+          column="ageRange"
+          title="Промежуток"
+          edit={AGE_RANGE_EDIT}
+          cell={r.cells.ageRange}
+        >
           <CellView cell={r.cells.ageRange} />
         </CellEditor>
       </Row>
@@ -133,7 +121,7 @@ function Values({ table, r, save }: { table: TableDef; r: RecordDto; save: Save 
   )
 
   for (const c of table.columns) {
-    if (c.view === 'name') continue
+    if (c.view === 'name' || c.key === 'lastName') continue // имя и фамилия стоят в заголовке страницы
     if (c.view === 'field') {
       rows.push(
         <Row key={c.key} label={c.title}>
@@ -202,10 +190,12 @@ function RecordView({ table, r }: { table: TableDef; r: RecordDto }) {
         </Stack>
       </Group>
 
-      {has('description') && <LongText title="Описание" value={r.fields.description} onSave={(v) => save({ description: v })} />}
-      {has('features') && <LongText title="Особенности" value={r.fields.features} onSave={(v) => save({ features: v })} />}
+      {has('description') && (
+        <RichTextField title="Описание" value={r.fields.description} onSave={(v) => save({ description: v })} />
+      )}
+      {has('features') && <RichTextField title="Особенности" value={r.fields.features} onSave={(v) => save({ features: v })} />}
       {table.type === 'CHARACTER' && (
-        <LongText
+        <RichTextField
           title="Особенности внешности"
           value={appearance?.features}
           onSave={(v) => save({ appearance: { features: v } })}
@@ -232,18 +222,7 @@ function RecordView({ table, r }: { table: TableDef; r: RecordDto }) {
         </Card>
       )}
 
-      {gallery.length > 0 && (
-        <Card withBorder>
-          <Title order={4} mb="xs">
-            Картинки
-          </Title>
-          <SimpleGrid cols={{ base: 2, sm: 4 }}>
-            {gallery.map((url) => (
-              <Image key={url} src={url} radius="sm" />
-            ))}
-          </SimpleGrid>
-        </Card>
-      )}
+      <Gallery path={table.path} id={r.id} urls={gallery} />
     </Stack>
   )
 }

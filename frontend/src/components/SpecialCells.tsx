@@ -11,9 +11,11 @@ export function AgeView({ r }: { r: RecordDto }) {
   const age = r.extras?.age as CharacterAge | undefined
   const years = birth != null || death != null ? `${birth ?? '?'}–${death ?? ''}` : null
 
+  // Не родился к текущему году мира: метка вместо возраста. Умер: метка и возраст на момент смерти
   let ageText: string | null = null
   if (age?.state === 'NOT_BORN') ageText = 'не родился'
-  else if (age?.age != null) ageText = age.state === 'DEAD' ? `${age.age} (умер)` : String(age.age)
+  else if (age?.state === 'DEAD') ageText = age.age != null ? `умер в ${age.age}` : 'умер'
+  else if (age?.age != null) ageText = String(age.age)
 
   return (
     <Stack gap={2}>
@@ -40,7 +42,11 @@ export function AppearanceView({ r }: { r: RecordDto }) {
   ]
   return (
     <Group gap={6} wrap="nowrap">
-      {num(a.height) != null && <Text size="sm" style={{ whiteSpace: 'nowrap' }}>{num(a.height)} см</Text>}
+      {num(a.height) != null && (
+        <Text size="sm" style={{ whiteSpace: 'nowrap' }}>
+          {num(a.height)} см
+        </Text>
+      )}
       {colors.map(([label, c]) =>
         typeof c === 'string' ? (
           <Tooltip key={label} label={`${label}: ${c}`}>

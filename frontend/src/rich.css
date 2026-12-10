@@ -1,0 +1,21 @@
+/* Упоминание записи в тексте: синяя плашка, по клику открывается страница записи */
+a.mention {
+  color: var(--mantine-color-blue-4);
+  background: var(--mantine-color-blue-light);
+  border-radius: 4px;
+  padding: 0 3px;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+/* Картинки в тексте не шире колонки */
+.rich-view img,
+.ProseMirror img {
+  max-width: 100%;
+  height: auto;
+  border-radius: 4px;
+}
+
+.ProseMirror img.ProseMirror-selectednode {
+  outline: 2px solid var(--mantine-color-blue-5);
+}

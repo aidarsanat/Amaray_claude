@@ -71,7 +71,9 @@ export function EditableField({ value, kind = 'text', placeholder = '—', onSav
       {kind === 'number' && (
         <NumberInput {...common} value={draft} onChange={(v) => setDraft(v === '' ? '' : v)} allowDecimal={false} w={140} />
       )}
-      {kind === 'text' && <TextInput {...common} value={String(draft)} onChange={(e) => setDraft(e.currentTarget.value)} style={{ flex: 1 }} />}
+      {kind === 'text' && (
+        <TextInput {...common} value={String(draft)} onChange={(e) => setDraft(e.currentTarget.value)} style={{ flex: 1 }} />
+      )}
       {kind === 'multiline' && (
         <Textarea
           {...common}

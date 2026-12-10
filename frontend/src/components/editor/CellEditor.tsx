@@ -85,12 +85,13 @@ export function CellEditor({ path, recordId, column, title, edit, cell, children
   )
 }
 
-interface PickerProps extends Omit<Props, 'children' | 'cell'> {
+export interface PickerProps extends Omit<Props, 'children' | 'cell'> {
   cell: CellDto
-  onClose: () => void
+  onClose?: () => void
 }
 
-function Picker({ path, recordId, column, title, edit, cell, onClose }: PickerProps) {
+/** Содержимое окна выбора. Можно встроить и в другое окно (например, в окно возраста). */
+export function Picker({ path, recordId, column, title, edit, cell, onClose }: PickerProps) {
   const queryClient = useQueryClient()
   const [query, setQuery] = useState('')
   const [tagPath, setTagPath] = useState<TagDto[]>([])
@@ -104,7 +105,8 @@ function Picker({ path, recordId, column, title, edit, cell, onClose }: PickerPr
 
   const isMirror = edit.kind === 'mirror'
   const browsingTags = edit.kind === 'tags' || (edit.kind === 'pairs' && pairMode === 'tag')
-  const refTargets: RefType[] = edit.kind === 'refs' || edit.kind === 'pairs' ? edit.targets : edit.kind === 'mirror' ? edit.owners : []
+  const refTargets: RefType[] =
+    edit.kind === 'refs' || edit.kind === 'pairs' ? edit.targets : edit.kind === 'mirror' ? edit.owners : []
 
   /** Выполнить действие с сервером и обновить все таблицы (в других записях могли поменяться зеркала и упоминания). */
   async function run(action: () => Promise<unknown>) {
@@ -214,9 +216,11 @@ function Picker({ path, recordId, column, title, edit, cell, onClose }: PickerPr
 
   return (
     <Stack gap="xs">
-      <Text size="sm" fw={700}>
-        {title}
-      </Text>
+      {title && (
+        <Text size="sm" fw={700}>
+          {title}
+        </Text>
+      )}
 
       {/* Выбранные значения с крестиком: крестик убирает значение только из этой ячейки */}
       <Group gap={4}>
@@ -224,7 +228,12 @@ function Picker({ path, recordId, column, title, edit, cell, onClose }: PickerPr
           <Chip key={`${r.type}:${r.id}:${i}`} r={r} onRemove={() => removeRef(i)} />
         ))}
         {cell.pairs.map((p, i) => (
-          <Group key={i} gap={2} wrap="nowrap" style={{ border: '1px dashed var(--mantine-color-dimmed)', borderRadius: 6, padding: '1px 4px' }}>
+          <Group
+            key={i}
+            gap={2}
+            wrap="nowrap"
+            style={{ border: '1px dashed var(--mantine-color-dimmed)', borderRadius: 6, padding: '1px 4px' }}
+          >
             {p.tag && <Chip r={p.tag} />}
             {p.tag && p.ref && <Text size="xs">:</Text>}
             {p.ref && <Chip r={p.ref} />}
@@ -271,9 +280,17 @@ function Picker({ path, recordId, column, title, edit, cell, onClose }: PickerPr
                 <Text size="xs" c="dimmed">
                   Новая пара:
                 </Text>
-                {pending.tag ? <Chip r={pending.tag} onRemove={() => setPending({ ...pending, tag: null })} /> : <Text size="xs">тег?</Text>}
+                {pending.tag ? (
+                  <Chip r={pending.tag} onRemove={() => setPending({ ...pending, tag: null })} />
+                ) : (
+                  <Text size="xs">тег?</Text>
+                )}
                 <Text size="xs">:</Text>
-                {pending.ref ? <Chip r={pending.ref} onRemove={() => setPending({ ...pending, ref: null })} /> : <Text size="xs">ссылка?</Text>}
+                {pending.ref ? (
+                  <Chip r={pending.ref} onRemove={() => setPending({ ...pending, ref: null })} />
+                ) : (
+                  <Text size="xs">ссылка?</Text>
+                )}
                 <Button size="compact-xs" disabled={!pending.tag && !pending.ref} onClick={addPair} loading={saving}>
                   Добавить
                 </Button>
@@ -313,7 +330,14 @@ function Picker({ path, recordId, column, title, edit, cell, onClose }: PickerPr
               onPick={(t) => addRef(tagRef(t))}
             />
           ) : (
-            <RefBrowser targets={refTargets} query={query} nav={refNav} setNav={setRefNav} onPick={addRef} selected={selectedRefs} />
+            <RefBrowser
+              targets={refTargets}
+              query={query}
+              nav={refNav}
+              setNav={setRefNav}
+              onPick={addRef}
+              selected={selectedRefs}
+            />
           )}
         </>
       )}
@@ -332,13 +356,7 @@ function Picker({ path, recordId, column, title, edit, cell, onClose }: PickerPr
             variant="light"
             onClick={create}
             disabled={!canCreate || textMode}
-            title={
-              !name
-                ? 'Наберите название'
-                : canCreate
-                  ? `Создать «${name}»`
-                  : 'Сначала выберите таблицу'
-            }
+            title={!name ? 'Наберите название' : canCreate ? `Создать «${name}»` : 'Сначала выберите таблицу'}
           >
             + {name && canCreate ? `«${name.length > 16 ? name.slice(0, 16) + '…' : name}»` : ''}
           </Button>
@@ -348,9 +366,11 @@ function Picker({ path, recordId, column, title, edit, cell, onClose }: PickerPr
             </Button>
           )}
         </Group>
-        <Button size="xs" variant="default" onClick={onClose}>
-          Закрыть
-        </Button>
+        {onClose && (
+          <Button size="xs" variant="default" onClick={onClose}>
+            Закрыть
+          </Button>
+        )}
       </Group>
     </Stack>
   )

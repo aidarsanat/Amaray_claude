@@ -1,10 +1,12 @@
-import { AppShell, Badge, Group, NavLink, Text, Title } from '@mantine/core'
+import { AppShell, Badge, Divider, Group, NavLink, Text, Title } from '@mantine/core'
 import { useQueryClient } from '@tanstack/react-query'
 import { NavLink as RouterNavLink, Navigate, Route, Routes } from 'react-router'
 import { setWorldYear, useWorldYear } from './api/client'
 import { EditableField } from './components/fields/EditableField'
 import { RecordPage } from './pages/RecordPage'
 import { TablePage } from './pages/TablePage'
+import { TagsPage } from './pages/TagsPage'
+import { DocsPage } from './pages/DocsPage'
 import { TABLES } from './tables'
 
 /** «Текущий год мира»: по нему считается возраст персонажей. Клик и правка. */
@@ -48,11 +50,18 @@ export default function App() {
         {TABLES.map((t) => (
           <NavLink key={t.path} component={RouterNavLink} to={`/${t.path}`} label={t.title} />
         ))}
+        <Divider my="xs" />
+        <NavLink component={RouterNavLink} to="/docs" label="Документы" />
+        <NavLink component={RouterNavLink} to="/tags" label="Справочники тегов" />
       </AppShell.Navbar>
 
       <AppShell.Main>
         <Routes>
           <Route path="/" element={<Navigate to="/characters" replace />} />
+          <Route path="/docs" element={<DocsPage />} />
+          <Route path="/docs/:id" element={<DocsPage />} />
+          <Route path="/tags" element={<TagsPage />} />
+          <Route path="/tags/:category" element={<TagsPage />} />
           <Route path="/:table" element={<TablePage />} />
           <Route path="/:table/:id" element={<RecordPage />} />
         </Routes>

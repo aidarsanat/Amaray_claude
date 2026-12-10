@@ -1,5 +1,5 @@
 import { useQuery, keepPreviousData } from '@tanstack/react-query'
-import type { CellDto, PageResult, RecordDto, RefDto, RefType, TagDto, TagNode, UsageDto } from './types'
+import type { CellDto, DocDto, DocNode, PageResult, RecordDto, RefDto, RefType, TagDto, TagNode, UsageDto } from './types'
 
 // Все запросы идут на /api/... Vite пересылает их на бэкенд (localhost:8080), см. vite.config.ts.
 
@@ -175,4 +175,77 @@ export async function uploadImage(file: File): Promise<string> {
 /** Задать «Текущий год мира»; null очищает. */
 export async function setWorldYear(year: number | null): Promise<void> {
   await request('/api/settings/world-year', { method: 'PUT', ...json({ year }) })
+}
+
+// ───────────────────────── Справочник тегов ─────────────────────────
+
+/** Создать тег или папку. parentId = null кладёт в корень справочника. */
+export async function createTagFull(body: {
+  name: string
+  category: string
+  parentId: number | null
+  isFolder?: boolean
+}): Promise<TagDto> {
+  return (await request('/api/tags', { method: 'POST', ...json(body) })).json()
+}
+
+/** Меняются только присланные name, color, selectable. color = '' возвращает цвет от папки. */
+export async function updateTag(id: number, body: { name?: string; color?: string; selectable?: boolean }): Promise<TagDto> {
+  return (await request(`/api/tags/${id}`, { method: 'PUT', ...json(body) })).json()
+}
+
+/** Перенести тег: parentId = null в корень, position = место среди соседей с 0. */
+export async function moveTag(id: number, parentId: number | null, position: number): Promise<TagDto> {
+  return (await request(`/api/tags/${id}/move`, { method: 'PATCH', ...json({ parentId, position }) })).json()
+}
+
+export async function tagUsages(id: number): Promise<UsageDto[]> {
+  return (await request(`/api/tags/${id}/usages`)).json()
+}
+
+/** Удалить тег: он пропадёт из всех ячеек, содержимое папки поднимется на уровень выше. */
+export async function deleteTag(id: number): Promise<void> {
+  await request(`/api/tags/${id}`, { method: 'DELETE' })
+}
+
+// ───────────────────────── Документы лора ─────────────────────────
+
+/** Дерево папок и документов (без текстов). */
+export function useDocTree() {
+  return useQuery({
+    queryKey: ['docs'],
+    queryFn: async (): Promise<DocNode[]> => (await request('/api/docs')).json(),
+  })
+}
+
+/** Один документ с текстом. */
+export function useDoc(id: number | null) {
+  return useQuery({
+    queryKey: ['doc', id],
+    queryFn: async (): Promise<DocDto> => (await request(`/api/docs/${id}`)).json(),
+    enabled: id != null,
+  })
+}
+
+export async function createDoc(body: { title: string; parentId: number | null; isFolder: boolean }): Promise<DocDto> {
+  return (await request('/api/docs', { method: 'POST', ...json(body) })).json()
+}
+
+/** Меняется только присланное: название и/или текст. */
+export async function updateDoc(id: number, body: { title?: string; content?: string }): Promise<DocDto> {
+  return (await request(`/api/docs/${id}`, { method: 'PUT', ...json(body) })).json()
+}
+
+export async function moveDoc(id: number, parentId: number | null, position: number): Promise<DocDto> {
+  return (await request(`/api/docs/${id}/move`, { method: 'PATCH', ...json({ parentId, position }) })).json()
+}
+
+/** Удалить документ или папку; содержимое папки поднимается на уровень выше. */
+export async function deleteDoc(id: number): Promise<void> {
+  await request(`/api/docs/${id}`, { method: 'DELETE' })
+}
+
+/** Заменить галерею записи: порядок списка = порядок картинок. */
+export async function setGallery(path: string, id: number, urls: string[]): Promise<string[]> {
+  return (await request(`/api/${path}/${id}/gallery`, { method: 'PUT', ...json({ urls }) })).json()
 }
