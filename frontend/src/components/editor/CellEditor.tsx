@@ -63,6 +63,7 @@ export function CellEditor({ path, recordId, column, title, edit, cell, children
             e.stopPropagation()
             setOpened((o) => !o)
           }}
+          className="cell-hit"
           style={{ cursor: 'pointer', minHeight: 24, minWidth: 40 }}
         >
           {children}

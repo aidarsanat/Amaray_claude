@@ -1,4 +1,4 @@
-import { Alert, Anchor, Button, Group, Loader, Switch, Table, Text, TextInput, Title } from '@mantine/core'
+import { ActionIcon, Alert, Button, Group, Loader, Switch, Table, Text, TextInput, Title } from '@mantine/core'
 import { useDebouncedValue } from '@mantine/hooks'
 import { useState } from 'react'
 import { downloadText, toCsv } from '../export/csv'
@@ -27,9 +27,18 @@ function NameCell({ path, r, field }: { path: string; r: RecordDto; field: strin
   const save = useSaveFields(path, r.id)
   return (
     <Group gap={6} wrap="nowrap" align="flex-start">
-      <Anchor component={Link} to={`/${path}/${r.id}`} title="Открыть страницу записи" fz="sm">
+      <ActionIcon
+        component={Link}
+        to={`/${path}/${r.id}`}
+        title="Открыть страницу записи"
+        aria-label="Открыть страницу записи"
+        variant="light"
+        size={26}
+        fz={16}
+        style={{ flexShrink: 0 }}
+      >
         ↗
-      </Anchor>
+      </ActionIcon>
       <EditableField value={r.fields[field]} fw={500} placeholder="—" onSave={(v) => save({ [field]: v })} />
     </Group>
   )
@@ -132,7 +141,7 @@ function RecordsTable({ table }: { table: TableDef }) {
       {data && (
         <>
           <Table.ScrollContainer minWidth={800}>
-            <Table striped highlightOnHover withTableBorder verticalSpacing="xs">
+            <Table striped highlightOnHover withTableBorder withColumnBorders borderColor="dark.3" verticalSpacing="xs">
               <Table.Thead>
                 <Table.Tr>
                   {table.columns.map((c) => (
@@ -144,7 +153,7 @@ function RecordsTable({ table }: { table: TableDef }) {
                 {data.items.map((r, i) => (
                   <Table.Tr key={r.id} style={{ opacity: i >= firstHidden ? 0.45 : 1 }}>
                     {table.columns.map((c) => (
-                      <Table.Td key={c.key} style={{ verticalAlign: 'top' }}>
+                      <Table.Td key={c.key} style={{ verticalAlign: 'top', position: 'relative' }}>
                         <CellFor col={c} r={r} path={table.path} />
                       </Table.Td>
                     ))}

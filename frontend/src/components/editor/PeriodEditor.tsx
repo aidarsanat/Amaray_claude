@@ -24,6 +24,7 @@ export function PeriodEditor({ path, r, children }: { path: string; r: RecordDto
             e.stopPropagation()
             setOpened((o) => !o)
           }}
+          className="cell-hit"
           style={{ cursor: 'pointer', minHeight: 24, minWidth: 40 }}
         >
           {children}

@@ -20,7 +20,7 @@ function Row({ label, children }: { label: string; children: ReactNode }) {
       <Table.Td w={190} c="dimmed" style={{ verticalAlign: 'top' }}>
         {label}
       </Table.Td>
-      <Table.Td>{children}</Table.Td>
+      <Table.Td style={{ position: 'relative' }}>{children}</Table.Td>
     </Table.Tr>
   )
 }

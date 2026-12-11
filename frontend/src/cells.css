@@ -1,0 +1,21 @@
+/*
+ * Кликабельна вся ячейка таблицы, а не только сами плашки и узкая полоска рядом.
+ * Ячейка (td) стоит с position: relative, а ::before растягивается на неё целиком
+ * и ловит клик. Содержимое лежит поверх, поэтому плашки-ссылки по-прежнему
+ * открывают свою запись, а клик в любом пустом месте ячейки открывает правку.
+ */
+.cell-hit::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  transition: background-color 120ms;
+}
+
+.cell-hit:hover::before {
+  background-color: var(--mantine-color-default-hover);
+}
+
+.cell-hit > * {
+  position: relative;
+  z-index: 1;
+}
