@@ -3,6 +3,7 @@ import { useQueryClient } from '@tanstack/react-query'
 import { NavLink as RouterNavLink, Navigate, Route, Routes } from 'react-router'
 import { setWorldYear, useWorldYear } from './api/client'
 import { EditableField } from './components/fields/EditableField'
+import { SyncBanner, SyncIndicator } from './components/SyncBanner'
 import { RecordPage } from './pages/RecordPage'
 import { TablePage } from './pages/TablePage'
 import { TagsPage } from './pages/TagsPage'
@@ -43,7 +44,10 @@ export default function App() {
       <AppShell.Header>
         <Group h="100%" px="md" justify="space-between">
           <Title order={3}>Amaray</Title>
-          <WorldYear />
+          <Group gap="lg">
+            <SyncIndicator />
+            <WorldYear />
+          </Group>
         </Group>
       </AppShell.Header>
 
@@ -58,6 +62,7 @@ export default function App() {
       </AppShell.Navbar>
 
       <AppShell.Main>
+        <SyncBanner />
         <Routes>
           <Route path="/" element={<Navigate to="/characters" replace />} />
           <Route path="/backup" element={<BackupPage />} />

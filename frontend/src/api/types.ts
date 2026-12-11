@@ -95,3 +95,24 @@ export interface DocNode {
   doc: DocDto
   children: DocNode[]
 }
+
+/** Копия в папке синхронизации. ready = false, пока файл ещё передаётся с другого компьютера. */
+export interface SyncRemote {
+  id: string
+  savedAt: string | null
+  device: string
+  sha256: string
+  ready: boolean
+}
+
+export interface SyncStatus {
+  enabled: boolean
+  dir: string
+  device: string
+  remote: SyncRemote | null
+  /** В папке копия, которой этот компьютер ещё не видел. Пока true, выгрузка отсюда приостановлена. */
+  remoteNewer: boolean
+  lastExportAt: string | null
+  exportPending: boolean
+  lastError: string | null
+}

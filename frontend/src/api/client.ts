@@ -1,5 +1,17 @@
 import { useQuery, keepPreviousData } from '@tanstack/react-query'
-import type { CellDto, DocDto, DocNode, PageResult, RecordDto, RefDto, RefType, TagDto, TagNode, UsageDto } from './types'
+import type {
+  CellDto,
+  DocDto,
+  DocNode,
+  PageResult,
+  SyncStatus,
+  RecordDto,
+  RefDto,
+  RefType,
+  TagDto,
+  TagNode,
+  UsageDto,
+} from './types'
 
 // Все запросы идут на /api/... Vite пересылает их на бэкенд (localhost:8080), см. vite.config.ts.
 
@@ -257,4 +269,26 @@ export async function restoreBackup(file: File): Promise<string> {
   const form = new FormData()
   form.append('file', file)
   return (await (await request('/api/backup', { method: 'POST', body: form })).json()).savedCopy
+}
+
+// ───────────────────────── Синхронизация через папку ─────────────────────────
+
+/** Состояние синхронизации. Проверяется раз в 10 секунд: копия с другого компьютера может прийти в любой момент. */
+export function useSyncStatus() {
+  return useQuery({
+    queryKey: ['sync-status'],
+    queryFn: async (): Promise<SyncStatus> => (await request('/api/sync/status')).json(),
+    refetchInterval: 10_000,
+    refetchOnWindowFocus: true,
+  })
+}
+
+/** Загрузить копию из папки синхронизации (заменяет все данные этого компьютера). */
+export async function syncLoad(): Promise<string> {
+  return (await (await request('/api/sync/load', { method: 'POST' })).json()).savedCopy
+}
+
+/** Оставить данные этого компьютера: выгрузить их в папку поверх. */
+export async function syncPush(): Promise<SyncStatus> {
+  return (await request('/api/sync/push', { method: 'POST' })).json()
 }
