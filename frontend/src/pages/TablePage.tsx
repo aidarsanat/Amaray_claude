@@ -7,12 +7,13 @@ import { request, useRecords, type ListParams } from '../api/client'
 import type { RecordDto } from '../api/types'
 import { CellView } from '../components/CellView'
 import { AgeEditor } from '../components/editor/AgeEditor'
+import { PeriodEditor } from '../components/editor/PeriodEditor'
 import { CellEditor } from '../components/editor/CellEditor'
 import { EditableField } from '../components/fields/EditableField'
 import { useSaveFields } from '../api/useSaveFields'
 import { NewRecordButton } from '../components/RecordActions'
 import { SortHeader } from '../components/SortHeader'
-import { AgeView, AppearanceView, YearsView } from '../components/SpecialCells'
+import { AgeView, AppearanceView, PeriodView } from '../components/SpecialCells'
 import { tableByPath, type Column, type TableDef } from '../tables'
 
 /** Простое поле прямо в таблице (например, прозвище): клик и правка. */
@@ -55,8 +56,12 @@ function CellFor({ col, r, path }: { col: Column; r: RecordDto; path: string }) 
       )
     case 'appearance':
       return <AppearanceView r={r} />
-    case 'years':
-      return <YearsView r={r} />
+    case 'period':
+      return (
+        <PeriodEditor path={path} r={r}>
+          <PeriodView r={r} />
+        </PeriodEditor>
+      )
   }
 }
 

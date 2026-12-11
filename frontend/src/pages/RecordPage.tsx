@@ -25,6 +25,25 @@ function Row({ label, children }: { label: string; children: ReactNode }) {
   )
 }
 
+/** Период события: промежуток, год начала и год конца. */
+function PeriodRows({ r, path, save }: { r: RecordDto; path: string; save: Save }) {
+  return (
+    <>
+      <Row label="Промежуток">
+        <CellEditor path={path} recordId={r.id} column="ageRange" title="Промежуток" edit={AGE_RANGE_EDIT} cell={r.cells.ageRange}>
+          <CellView cell={r.cells.ageRange} />
+        </CellEditor>
+      </Row>
+      <Row label="Год начала">
+        <EditableField kind="number" value={r.fields.year} onSave={(v) => save({ year: v })} />
+      </Row>
+      <Row label="Год конца">
+        <EditableField kind="number" value={r.fields.endYear} onSave={(v) => save({ endYear: v })} />
+      </Row>
+    </>
+  )
+}
+
 /** Годы жизни, ручной возраст и промежуток персонажа. */
 function AgeRows({ r, path, save }: { r: RecordDto; path: string; save: Save }) {
   const age = r.extras?.age as CharacterAge | undefined
@@ -131,16 +150,7 @@ function Values({ table, r, save }: { table: TableDef; r: RecordDto; save: Save 
     } else if (c.view === 'cell') rows.push(cellRow(c))
     else if (c.view === 'age') rows.push(<AgeRows key="age" r={r} path={table.path} save={save} />)
     else if (c.view === 'appearance') rows.push(<AppearanceRows key="appearance" r={r} save={save} />)
-    else if (c.view === 'years') {
-      rows.push(
-        <Row key="year" label="Год начала">
-          <EditableField kind="number" value={r.fields.year} onSave={(v) => save({ year: v })} />
-        </Row>,
-        <Row key="endYear" label="Год окончания">
-          <EditableField kind="number" value={r.fields.endYear} onSave={(v) => save({ endYear: v })} />
-        </Row>,
-      )
-    }
+    else if (c.view === 'period') rows.push(<PeriodRows key="period" r={r} path={table.path} save={save} />)
   }
 
   return (

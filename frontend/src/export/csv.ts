@@ -71,8 +71,12 @@ function columnsFor(table: TableDef): Column[] {
         { title: 'Цвет глаз', value: ap('eyeColor') },
         { title: 'Особенности внешности', value: ap('features') },
       )
-    } else if (c.view === 'years') {
-      cols.push({ title: 'Год начала', value: field('year') }, { title: 'Год окончания', value: field('endYear') })
+    } else if (c.view === 'period') {
+      cols.push(
+        { title: 'Промежуток', value: (r) => cellText(r.cells.ageRange) },
+        { title: 'Год начала', value: field('year') },
+        { title: 'Год конца', value: field('endYear') },
+      )
     }
   }
   // Длинные поля в конце: они есть не у всех таблиц

@@ -7,9 +7,9 @@ import type { RefType } from './api/types'
  *  cell        — ячейка со ссылками, тегами или парами (cells[key]);
  *  age         — возраст персонажа из 4 значений: промежуток, год рождения, год смерти и сам возраст;
  *  appearance  — рост и цвета внешности;
- *  years       — годы события «начало–конец».
+ *  period      — период события из 3 значений: промежуток, год начала и год конца.
  */
-export type ColumnView = 'name' | 'field' | 'cell' | 'age' | 'appearance' | 'years'
+export type ColumnView = 'name' | 'field' | 'cell' | 'age' | 'appearance' | 'period'
 
 /**
  * Сортировка по клику на заголовок.
@@ -181,8 +181,7 @@ export const TABLES: TableDef[] = [
       name(),
       cell('participants', 'Участники', rf('FACTION', 'CHARACTER'), tables('FACTION', 'CHARACTER')),
       cell('type', 'Тип', tg('EVENT_TYPE')),
-      cell('ageRange', 'Промежуток', tg('AGE_RANGE', true)),
-      { key: 'years', title: 'Годы', view: 'years', sortBy: 'year' },
+      { key: 'period', title: 'Период', view: 'period', sortBy: 'period' },
     ],
   },
 ]
@@ -207,5 +206,5 @@ export const TYPE_CATEGORY: Partial<Record<RefType, string>> = {
   EVENT: 'EVENT_TYPE',
 }
 
-/** Возраст персонажа: ячейка «Промежуток» показывается внутри столбца «Возраст». */
+/** Промежуток: показывается внутри столбца «Возраст» персонажа и столбца «Период» события. */
 export const AGE_RANGE_EDIT: Edit = { kind: 'tags', category: 'AGE_RANGE', single: true }

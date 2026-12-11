@@ -118,6 +118,10 @@ public class RecordSorter {
             items.forEach(e -> keys.put(e.getId(), Key.single(ChronologyService.ageAt((Characters) e, year).age())));
             return false;
         }
+        if (type == RefType.EVENT && sortBy.equals("period")) { // Период: промежуток, затем год начала и год конца
+            periodKeys(items, keys);
+            return false;
+        }
         if (type == RefType.CHARACTER && sortBy.equals("height")) { // Внешность.рост
             items.forEach(e -> {
                 Appearance a = ((Characters) e).getAppearance();
@@ -183,6 +187,33 @@ public class RecordSorter {
             keys.put(e.getId(), Key.of(vals, cellTexts.get(e.getId())));
         }
         return withChoice;
+    }
+
+    /**
+     * Период события: промежуток по порядку в справочнике (д1, д2 … к1 … так, как они разложены),
+     * внутри промежутка год начала, затем год конца. Чего нет, то идёт после имеющегося.
+     * При равенстве порядок добавления (id), а не название: так сохраняется порядок строк из старой Хронологии.
+     * Пустой период (ни промежутка, ни годов) уходит в конец, как и все пустые ячейки.
+     */
+    private void periodKeys(List<BaseEntity> items, Map<Long, Key> keys) {
+        Map<Long, Integer> rank = tagService.ranks(TagCategory.AGE_RANGE);
+        Map<Long, Integer> rangeOf = new HashMap<>();
+        for (Link l : links.findByOwnerTypeAndColOrderByPos(RefType.EVENT, "ageRange")) {
+            if (l.getTargetType() == RefType.TAG) rangeOf.putIfAbsent(l.getOwnerId(), rank.get(l.getTargetId()));
+        }
+        for (BaseEntity e : items) {
+            Event ev = (Event) e;
+            Integer range = rangeOf.get(e.getId());
+            if (range == null && ev.getEventYear() == null && ev.getEventEndYear() == null) {
+                keys.put(e.getId(), Key.EMPTY);
+                continue;
+            }
+            keys.put(e.getId(), new Key(0, List.of(orLast(range), orLast(ev.getEventYear()), orLast(ev.getEventEndYear()), e.getId()), null));
+        }
+    }
+
+    private static Integer orLast(Integer v) {
+        return v == null ? Integer.MAX_VALUE : v;
     }
 
     /** Теги: по справочнику, либо по названию (промежуток), либо числом (оценка внешности). */
