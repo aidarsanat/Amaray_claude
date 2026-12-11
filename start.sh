@@ -6,8 +6,15 @@
 
 cd "$(dirname "$0")" || exit 1
 
-# При выходе (Ctrl+C или ошибка) остановить всё, что запустил этот скрипт
-trap 'trap - EXIT INT TERM; kill 0 2>/dev/null' EXIT INT TERM
+# При выходе (Ctrl+C или ошибка) остановить бэкенд и дождаться, пока он закроет базу,
+# чтобы скрипт завершался последним и его сообщения не печатались после приглашения терминала
+stop() {
+  trap - EXIT INT TERM
+  kill $(jobs -p) 2>/dev/null
+  wait 2>/dev/null
+  echo "Amaray остановлен."
+}
+trap stop EXIT INT TERM
 
 echo "Запускаю бэкенд…"
 ./mvnw -q spring-boot:run &
