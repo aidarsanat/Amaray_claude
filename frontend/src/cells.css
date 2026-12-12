@@ -19,3 +19,27 @@
   position: relative;
   z-index: 1;
 }
+
+/* Полоска на правой границе заголовка столбца: тянуть мышью, чтобы менять ширину */
+.col-resize-handle {
+  position: absolute;
+  top: 0;
+  right: -4px;
+  width: 8px;
+  height: 100%;
+  cursor: col-resize;
+  z-index: 2;
+}
+
+.col-resize-handle:hover,
+body.col-resizing .col-resize-handle:active {
+  background-color: var(--mantine-color-blue-6);
+  opacity: 0.6;
+}
+
+/* Пока тянем: курсор везде «изменение ширины», текст не выделяется */
+body.col-resizing,
+body.col-resizing * {
+  cursor: col-resize !important;
+  user-select: none !important;
+}

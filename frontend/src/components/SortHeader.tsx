@@ -1,5 +1,5 @@
 import { Loader, Menu, Table, Text, UnstyledButton } from '@mantine/core'
-import { useState } from 'react'
+import { useState, type CSSProperties, type ReactNode, type Ref } from 'react'
 import { useTagTree, type ListParams } from '../api/client'
 import type { RefType } from '../api/types'
 import { tableByType, type Choice, type Column } from '../tables'
@@ -8,6 +8,10 @@ interface Props {
   col: Column
   sort: ListParams
   onSort: (s: ListParams) => void
+  /** Ширина, ссылка на ячейку и полоска для изменения ширины (их задаёт таблица). */
+  thRef?: Ref<HTMLTableCellElement>
+  thStyle?: CSSProperties
+  extra?: ReactNode
 }
 
 const arrow = (sort: ListParams) => (sort.direction === 'desc' ? '▼' : '▲')
@@ -17,9 +21,16 @@ const arrow = (sort: ListParams) => (sort.direction === 'desc' ? '▼' : '▲')
  * Обычный столбец: клик сортирует по возрастанию, второй по убыванию, третий снимает сортировку.
  * Столбец с выбором: клик открывает меню, где выбирается таблица, часть пары или верхняя папка.
  */
-export function SortHeader({ col, sort, onSort }: Props) {
-  if (col.noSort) return <Table.Th>{col.title}</Table.Th>
-  if (col.choice) return <ChoiceHeader col={col} choice={col.choice} sort={sort} onSort={onSort} />
+export function SortHeader(props: Props) {
+  const { col, sort, onSort, thRef, thStyle, extra } = props
+  if (col.noSort)
+    return (
+      <Table.Th ref={thRef} style={thStyle}>
+        {col.title}
+        {extra}
+      </Table.Th>
+    )
+  if (col.choice) return <ChoiceHeader {...props} choice={col.choice} />
 
   const key = col.sortBy ?? col.key
   const active = sort.sortBy === key
@@ -29,10 +40,11 @@ export function SortHeader({ col, sort, onSort }: Props) {
     return {}
   }
   return (
-    <Table.Th>
+    <Table.Th ref={thRef} style={thStyle}>
       <UnstyledButton onClick={() => onSort(next())} fw={700} fz="sm">
         {col.title} {active && arrow(sort)}
       </UnstyledButton>
+      {extra}
     </Table.Th>
   )
 }
@@ -51,7 +63,7 @@ const PAIR_OPTIONS: Option[] = [
   { value: 'ref', label: 'По ссылке' },
 ]
 
-function ChoiceHeader({ col, choice, sort, onSort }: Props & { choice: Choice }) {
+function ChoiceHeader({ col, choice, sort, onSort, thRef, thStyle, extra }: Props & { choice: Choice }) {
   const [opened, setOpened] = useState(false)
   // Папки грузятся только когда меню открыто
   const folders = useTagTree(choice.kind === 'folder' ? choice.category : '', opened && choice.kind === 'folder')
@@ -70,7 +82,7 @@ function ChoiceHeader({ col, choice, sort, onSort }: Props & { choice: Choice })
   const pick = (value: string) => onSort({ sortBy: col.key, choice: value, direction: 'asc' })
 
   return (
-    <Table.Th>
+    <Table.Th ref={thRef} style={thStyle}>
       <Menu opened={opened} onChange={setOpened} position="bottom-start" withinPortal>
         <Menu.Target>
           <UnstyledButton fw={700} fz="sm">
@@ -110,6 +122,7 @@ function ChoiceHeader({ col, choice, sort, onSort }: Props & { choice: Choice })
           )}
         </Menu.Dropdown>
       </Menu>
+      {extra}
     </Table.Th>
   )
 }

@@ -2,3 +2,6 @@
 *.cmd text eol=crlf
 /start.sh text eol=lf
 /tools/*.sh text eol=lf
+* text=auto eol=lf
+*.bat text eol=crlf
+*.cmd text eol=crlf

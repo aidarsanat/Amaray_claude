@@ -13,6 +13,7 @@ import { EditableField } from '../components/fields/EditableField'
 import { useSaveFields } from '../api/useSaveFields'
 import { NewRecordButton } from '../components/RecordActions'
 import { SortHeader } from '../components/SortHeader'
+import { ResizeHandle, useColumnWidths } from '../components/ColumnResize'
 import { AgeView, AppearanceView, PeriodView } from '../components/SpecialCells'
 import { tableByPath, type Column, type TableDef } from '../tables'
 
@@ -116,6 +117,11 @@ function RecordsTable({ table }: { table: TableDef }) {
   })
   // Скрытые записи сервер добавляет в конец списка, поэтому они последние data.hidden строк
   const firstHidden = data && showHidden && sort.choice ? data.items.length - data.hidden : Infinity
+  const cols = useColumnWidths(
+    table.path,
+    table.columns.map((c) => c.key),
+  )
+  const totalWidth = table.columns.reduce((sum, c) => sum + (cols.widths[c.key] ?? 0), 0)
 
   return (
     <>
@@ -141,11 +147,31 @@ function RecordsTable({ table }: { table: TableDef }) {
       {data && (
         <>
           <Table.ScrollContainer minWidth={800}>
-            <Table striped highlightOnHover withTableBorder withColumnBorders borderColor="dark.3" verticalSpacing="xs">
+            <Table
+              striped
+              highlightOnHover
+              withTableBorder
+              withColumnBorders
+              borderColor="dark.3"
+              verticalSpacing="xs"
+              // Когда ширины заданы, таблица держит их точно, а не подгоняет под экран
+              style={cols.fixed ? { tableLayout: 'fixed', width: totalWidth } : undefined}
+            >
               <Table.Thead>
                 <Table.Tr>
                   {table.columns.map((c) => (
-                    <SortHeader key={c.key} col={c} sort={sort} onSort={setSort} />
+                    <SortHeader
+                      key={c.key}
+                      col={c}
+                      sort={sort}
+                      onSort={setSort}
+                      thRef={cols.cellRef(c.key)}
+                      thStyle={{
+                        position: 'relative',
+                        width: cols.fixed ? cols.widths[c.key] : undefined,
+                      }}
+                      extra={<ResizeHandle onStart={(x) => cols.startResize(c.key, x)} onReset={cols.reset} />}
+                    />
                   ))}
                 </Table.Tr>
               </Table.Thead>
@@ -153,7 +179,7 @@ function RecordsTable({ table }: { table: TableDef }) {
                 {data.items.map((r, i) => (
                   <Table.Tr key={r.id} style={{ opacity: i >= firstHidden ? 0.45 : 1 }}>
                     {table.columns.map((c) => (
-                      <Table.Td key={c.key} style={{ verticalAlign: 'top', position: 'relative' }}>
+                      <Table.Td key={c.key} style={{ verticalAlign: 'top', position: 'relative', overflowWrap: 'anywhere', overflow: cols.fixed ? 'hidden' : undefined }}>
                         <CellFor col={c} r={r} path={table.path} />
                       </Table.Td>
                     ))}
