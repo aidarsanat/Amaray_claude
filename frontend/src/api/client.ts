@@ -292,3 +292,8 @@ export async function syncLoad(): Promise<string> {
 export async function syncPush(): Promise<SyncStatus> {
   return (await request('/api/sync/push', { method: 'POST' })).json()
 }
+
+/** Выключить Amaray: бэкенд выгружает последние правки в папку синхронизации и закрывается. */
+export async function shutdownApp(): Promise<void> {
+  await request('/api/system/shutdown', { method: 'POST' })
+}

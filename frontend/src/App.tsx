@@ -4,6 +4,7 @@ import { NavLink as RouterNavLink, Navigate, Route, Routes } from 'react-router'
 import { setWorldYear, useWorldYear } from './api/client'
 import { EditableField } from './components/fields/EditableField'
 import { SyncBanner, SyncIndicator } from './components/SyncBanner'
+import { ShutdownButton } from './components/ShutdownButton'
 import { RecordPage } from './pages/RecordPage'
 import { TablePage } from './pages/TablePage'
 import { TagsPage } from './pages/TagsPage'
@@ -47,6 +48,7 @@ export default function App() {
           <Group gap="lg">
             <SyncIndicator />
             <WorldYear />
+            <ShutdownButton />
           </Group>
         </Group>
       </AppShell.Header>
